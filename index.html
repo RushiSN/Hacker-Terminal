@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hacking Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #00ff00;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .terminal {
+            height: 100vh;
+            padding: 20px;
+            background: radial-gradient(ellipse at center, #001100 0%, #000000 100%);
+            position: relative;
+        }
+
+        .terminal::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 255, 0, 0.03) 2px,
+                rgba(0, 255, 0, 0.03) 4px
+            );
+            pointer-events: none;
+        }
+
+        .header {
+            border-bottom: 1px solid #00ff00;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .terminal-content {
+            height: calc(100vh - 100px);
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #00ff00 #000;
+        }
+
+        .terminal-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .terminal-content::-webkit-scrollbar-track {
+            background: #000;
+        }
+
+        .terminal-content::-webkit-scrollbar-thumb {
+            background: #00ff00;
+        }
+
+        .message {
+            margin: 5px 0;
+            font-size: 16px;
+            line-height: 1.4;
+            opacity: 0;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .message.typing {
+            border-right: 2px solid #00ff00;
+            animation: typing 1s steps(30, end), blink 1s infinite;
+        }
+
+        .dots {
+            animation: blink 1s infinite;
+        }
+
+        .error {
+            color: #ff0000;
+            text-shadow: 0 0 5px #ff0000;
+        }
+
+        .warning {
+            color: #ffff00;
+            text-shadow: 0 0 5px #ffff00;
+        }
+
+        .success {
+            color: #00ff00;
+            text-shadow: 0 0 5px #00ff00;
+        }
+
+        .critical {
+            color: #ff0000;
+            background: rgba(255, 0, 0, 0.1);
+            padding: 2px 5px;
+            animation: pulse 1s infinite;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            border: 1px solid #00ff00;
+            margin: 10px 0;
+            position: relative;
+            background: #000;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #00aa00);
+            width: 0%;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px #00ff00;
+        }
+
+        .cursor {
+            display: inline-block;
+            background: #00ff00;
+            width: 10px;
+            height: 20px;
+            animation: blink 1s infinite;
+        }
+
+        .glitch {
+            animation: glitch 0.3s infinite;
+        }
+
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.05;
+            pointer-events: none;
+            font-size: 10px;
+            line-height: 12px;
+            color: #00ff00;
+            z-index: -1;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+        .start-button {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 255, 0, 0.2);
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            padding: 20px 40px;
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .start-button:hover {
+            background: rgba(0, 255, 0, 0.3);
+            box-shadow: 0 0 20px #00ff00;
+            transform: translate(-50%, -50%) scale(1.05);
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="matrix-bg" id="matrixBg"></div>
+    
+    <div class="terminal">
+        <button class="start-button" id="startBtn" onclick="startHacking()">
+            Initialize Hacking Sequence
+        </button>
+        
+        <div class="header hidden" id="header">
+            <div>CYBERSEC TERMINAL v3.14.159 - UNAUTHORIZED ACCESS</div>
+            <div>Connection: SECURED | Location: HIDDEN | Status: ACTIVE</div>
+        </div>
+        
+        <div class="terminal-content hidden" id="content">
+            <!-- Messages will be added here -->
+        </div>
+    </div>
+
+    <script>
+        const messages = [
+            { text: "Initializing Hacking", delay: 1000, dots: true },
+            { text: "Scanning network topology", delay: 2000, dots: true },
+            { text: "Reading your Files", delay: 1500, dots: true },
+            { text: "Bypassing firewall protocols", delay: 2500, dots: true },
+            { text: "Password files Detected", delay: 1800, dots: true },
+            { text: "Decrypting password hashes", delay: 3000, dots: true, progress: true },
+            { text: "ACCESS GRANTED", delay: 500, class: "success" },
+            { text: "Sending all passwords and personal files to server", delay: 2200, dots: true, class: "critical" },
+            { text: "Uploading browser history", delay: 1600, dots: true },
+            { text: "Extracting stored credentials", delay: 1900, dots: true },
+            { text: "Cleaning up", delay: 1400, dots: true },
+            { text: "Erasing traces", delay: 1100, dots: true },
+            { text: "HACK COMPLETE - ALL DATA COMPROMISED", delay: 1000, class: "critical glitch" },
+            { text: "Connection terminated", delay: 800, class: "error" },
+            { text: "System restored to normal operation", delay: 1200, class: "success" },
+            { text: ">> SIMULATION ENDED <<", delay: 1000, class: "warning" }
+        ];
+
+        let messageIndex = 0;
+        let isHacking = false;
+
+        function createMatrixBg() {
+            const matrix = document.getElementById('matrixBg');
+            const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+            let matrixText = '';
+            
+            for (let i = 0; i < 1000; i++) {
+                matrixText += chars.charAt(Math.floor(Math.random() * chars.length));
+                if (i % 50 === 0) matrixText += '\n';
+            }
+            
+            matrix.textContent = matrixText;
+        }
+
+        function getRandomDelay() {
+            return Math.floor(Math.random() * (7000 - 1000 + 1)) + 1000; // 1-7 seconds
+        }
+
+        function addMessage(text, className = '', withDots = false, withProgress = false) {
+            const content = document.getElementById('content');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${className}`;
+            
+            if (withDots) {
+                messageDiv.innerHTML = `> ${text}<span class="dots">...</span>`;
+            } else {
+                messageDiv.innerHTML = `> ${text}`;
+            }
+            
+            content.appendChild(messageDiv);
+
+            if (withProgress) {
+                const progressDiv = document.createElement('div');
+                progressDiv.className = 'progress-bar';
+                progressDiv.innerHTML = '<div class="progress-fill"></div>';
+                content.appendChild(progressDiv);
+                
+                setTimeout(() => {
+                    const fill = progressDiv.querySelector('.progress-fill');
+                    fill.style.width = '100%';
+                }, 100);
+            }
+            
+            content.scrollTop = content.scrollHeight;
+            
+            // Typing sound effect simulation
+            if (Math.random() > 0.7) {
+                messageDiv.classList.add('typing');
+            }
+        }
+
+        function processNextMessage() {
+            if (messageIndex >= messages.length) {
+                setTimeout(() => {
+                    addMessage("Press F5 to run simulation again", "success");
+                }, 2000);
+                return;
+            }
+
+            const message = messages[messageIndex];
+            const delay = getRandomDelay(); // Random delay instead of fixed
+            
+            setTimeout(() => {
+                addMessage(
+                    message.text, 
+                    message.class || '', 
+                    message.dots || false,
+                    message.progress || false
+                );
+                
+                messageIndex++;
+                processNextMessage();
+            }, delay);
+        }
+
+        function startHacking() {
+            if (isHacking) return;
+            
+            isHacking = true;
+            document.getElementById('startBtn').classList.add('hidden');
+            document.getElementById('header').classList.remove('hidden');
+            document.getElementById('content').classList.remove('hidden');
+            
+            // Add initial system prompt
+            setTimeout(() => {
+                addMessage("Connection established...", "success");
+                addMessage("WARNING: Unauthorized access detected", "error");
+                addMessage("Initiating security bypass protocols...", "warning");
+                setTimeout(processNextMessage, 1000);
+            }, 500);
+        }
+
+        // Initialize matrix background
+        createMatrixBg();
+
+        // Add some random matrix updates
+        setInterval(() => {
+            if (Math.random() > 0.8) {
+                createMatrixBg();
+            }
+        }, 5000);
+
+        // Add keyboard sound effects
+        document.addEventListener('keydown', function() {
+            if (isHacking && Math.random() > 0.9) {
+                // Could add beep sounds here
+            }
+        });
+
+        // Easter egg: Konami code
+        let konamiCode = [];
+        const konami = [38, 38, 40, 40, 37, 39, 37, 39, 66, 65];
+
+        document.addEventListener('keydown', function(e) {
+            konamiCode.push(e.keyCode);
+            if (konamiCode.length > 10) konamiCode.shift();
+            
+            if (konamiCode.join(',') === konami.join(',')) {
+                addMessage("🎮 KONAMI CODE ACTIVATED - ULTRA HACKER MODE!", "success glitch");
+                konamiCode = [];
+            }
+        });
+    </script>
+</body>
+</html>
